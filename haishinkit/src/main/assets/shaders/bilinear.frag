@@ -36,4 +36,3 @@ vec4 textureBilinear(sampler2D tex, vec2 texCoords) {
 void main() {
     fragColor = textureBilinear(uTexture, vTexcoord);
 }
-

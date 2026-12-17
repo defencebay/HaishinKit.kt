@@ -239,6 +239,7 @@ class RtmpConnection : EventDispatcher(null) {
      */
     fun close() {
         if (!isConnected) {
+            socket.close(false)
             return
         }
         for (stream in streams) {
@@ -399,7 +400,7 @@ class RtmpConnection : EventDispatcher(null) {
 
     internal fun createConnectionMessage(uri: URI): RtmpMessage {
         val paths =
-            uri.path
+            uri.rawPath
                 .split("/".toRegex())
                 .dropLastWhile { it.isEmpty() }
                 .toTypedArray()
@@ -407,7 +408,7 @@ class RtmpConnection : EventDispatcher(null) {
         val commandObject = mutableMapOf<String, Any?>()
         var app = paths[1]
         if (uri.query != null) {
-            app += "?" + uri.query
+            app += "?" + uri.rawQuery
         }
         commandObject["app"] = app
         commandObject["flashVer"] = flashVer

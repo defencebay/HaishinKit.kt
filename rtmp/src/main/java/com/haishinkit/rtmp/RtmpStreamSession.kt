@@ -1,4 +1,5 @@
 package com.haishinkit.rtmp
+import com.haishinkit.BuildConfig
 
 import android.content.Context
 import android.net.Uri

@@ -37,30 +37,25 @@ internal class RtmpAuthenticator(
         }
     }
 
+    private var challenges = 0
+
     override fun handleEvent(event: Event) {
         val data = EventUtils.toMap(event)
         when (data["code"].toString()) {
             RtmpConnection.Code.CONNECT_REJECTED.rawValue -> {
                 val description = data["description"] as? String ?: return
-                when (true) {
-                    description.contains("reason=needauth") -> {
-                        val uri = connection.uri ?: return
-                        if (uri.userInfo == null) return
-                        connection.close()
-                        connection.connect(createAuthCommand(uri, description))
-                    }
-
-                    description.contains("authmod=adobe") -> {
-                        val uri = connection.uri ?: return
-                        if (uri.userInfo == null) return
-                        connection.close()
-                        connection.connect(createAuthQuery(uri))
-                    }
-
-                    else -> {
-                        connection.close()
-                    }
+                val uri = connection.uri ?: return
+                if (uri.userInfo?.contains(':') != true || challenges >= 2) return
+                val command = when {
+                    description.contains("reason=needauth") && description.contains("?") ->
+                        createAuthCommand(uri, description)
+                    description.contains("authmod=adobe") && challenges == 0 -> createAuthQuery(uri)
+                    else -> return
                 }
+                challenges++
+                connection.socket.close(false)
+                event.data = mapOf("code" to "NetConnection.Connect.Challenge", "level" to "status")
+                connection.connect(command)
             }
         }
     }
@@ -88,7 +83,7 @@ internal class RtmpAuthenticator(
         val info =
             Info(
                 user = uri.userInfo.split(":")[0],
-                password = uri.userInfo.split(":")[1],
+                password = uri.userInfo.substringAfter(':'),
                 salt = descriptionUri.getQueryParameter("salt") ?: "",
                 challenge = descriptionUri.getQueryParameter("challenge"),
                 opaque = descriptionUri.getQueryParameter("opaque"),

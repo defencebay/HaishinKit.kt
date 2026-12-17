@@ -224,6 +224,12 @@ class RtmpStream(
     /**
      * Whether to request audio during playback. Changes are sent to the server while playing.
      */
+    var playbackMuted: Boolean = false
+        set(value) {
+            field = value
+            mediaLink.audioTrack?.setVolume(if (value) 0f else 1f)
+        }
+
     var receiveAudio: Boolean = true
         set(value) {
             field = value

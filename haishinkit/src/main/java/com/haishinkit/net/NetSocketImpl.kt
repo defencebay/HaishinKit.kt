@@ -239,7 +239,7 @@ class NetSocketImpl :
             socket = candidate
         }
         // Publish the socket before blocking TCP/TLS setup so close can interrupt it.
-        candidate.connect(InetSocketAddress(dstName, dstPort))
+        candidate.connect(InetSocketAddress(dstName, dstPort), 15000)
         if (!isSecure) return candidate
         val secure = (SSLSocketFactory.getDefault() as SSLSocketFactory).createSocket(candidate, dstName, dstPort, true) as SSLSocket
         synchronized(connectionGuard) {
@@ -249,7 +249,10 @@ class NetSocketImpl :
             }
             socket = secure
         }
+        secure.sslParameters = secure.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+        secure.soTimeout = 15000
         secure.startHandshake()
+        secure.soTimeout = 0
         return secure
     }
 

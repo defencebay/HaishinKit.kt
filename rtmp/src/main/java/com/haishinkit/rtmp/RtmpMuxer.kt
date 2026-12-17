@@ -1,4 +1,5 @@
 package com.haishinkit.rtmp
+import com.haishinkit.BuildConfig
 
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -278,6 +279,7 @@ internal class RtmpMuxer(
 
             MediaFormat.MIMETYPE_AUDIO_RAW -> {
                 stream.mediaLink.audioTrack = MediaFormatUtil.createAudioTrack(mediaFormat)
+                if (stream.playbackMuted) stream.mediaLink.audioTrack?.setVolume(0f)
             }
 
             MediaFormat.MIMETYPE_AUDIO_AAC -> {
