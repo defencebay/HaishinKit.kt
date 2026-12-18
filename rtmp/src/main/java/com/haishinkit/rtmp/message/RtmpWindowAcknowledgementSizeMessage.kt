@@ -1,13 +1,12 @@
 package com.haishinkit.rtmp.message
 
-import com.haishinkit.rtmp.RtmpChunk
 import com.haishinkit.rtmp.RtmpConnection
 import java.nio.ByteBuffer
 
 /**
  * 5.4.4. Window Acknowledgement Size (5)
  */
-internal class RtmpWindowAcknowledgementSizeMessage : RtmpMessage(TYPE_ACK) {
+internal class RtmpWindowAcknowledgementSizeMessage : RtmpMessage(TYPE_WINDOW_ACK) {
     var size: Int = 0
         private set
     override var length: Int = CAPACITY
@@ -23,10 +22,7 @@ internal class RtmpWindowAcknowledgementSizeMessage : RtmpMessage(TYPE_ACK) {
     }
 
     override fun execute(connection: RtmpConnection): RtmpMessage {
-        val ack = connection.messageFactory.createRtmpWindowAcknowledgementSizeMessage()
-        ack.size = size
-        ack.chunkStreamID = RtmpChunk.CONTROL
-        connection.doOutput(RtmpChunk.ZERO, ack)
+        connection.socket.receiveWindow.size = size.toLong() and 0xffffffffL
         return this
     }
 

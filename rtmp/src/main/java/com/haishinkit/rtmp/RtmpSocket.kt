@@ -4,6 +4,7 @@ import android.util.Log
 import com.haishinkit.net.NetSocket
 import com.haishinkit.net.NetSocketImpl
 import com.haishinkit.rtmp.event.Event
+import com.haishinkit.rtmp.message.RtmpAcknowledgementMessage
 import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
@@ -21,6 +22,8 @@ internal class RtmpSocket(
         Closed,
     }
 
+    var receiveWindow = ReceiveWindow()
+        private set
     var bandWidth = 0
         internal set
     var chunkSizeC = RtmpChunk.DEFAULT_SIZE
@@ -64,6 +67,7 @@ internal class RtmpSocket(
         transport: NetSocket = NetSocketImpl(),
     ) {
         val previousTransport = socket
+        receiveWindow = ReceiveWindow()
         socket = transport
         handshakeDurationMillis = null
         networkMonitor = null
@@ -206,6 +210,15 @@ internal class RtmpSocket(
         } catch (e: IllegalArgumentException) {
             if (VERBOSE) Log.w(TAG, "Invalid RTMP input; propagating the parsing error", e)
             throw e
+        }
+        // Count socket reads, including partial chunks that the parser will retry later.
+        synchronized(this) {
+            if (!canReadChunks(transport)) return
+            val sequence = receiveWindow.acknowledge(transport.totalBytesIn.get()) ?: return
+            val acknowledgement = RtmpAcknowledgementMessage()
+            acknowledgement.chunkStreamID = RtmpChunk.CONTROL
+            ByteBuffer.wrap(acknowledgement.sequence).putInt(sequence)
+            connection.doOutput(RtmpChunk.ZERO, acknowledgement)
         }
     }
 

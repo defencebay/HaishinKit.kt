@@ -206,6 +206,7 @@ class MediaLink(
         keepAlive = false
         audioPlaybackJob = null
         isRunning.set(false)
+        audioTrack = null
     }
 
     override fun doFrame(frameTimeNanos: Long) {
