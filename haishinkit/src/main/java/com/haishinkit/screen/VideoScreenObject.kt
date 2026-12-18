@@ -165,6 +165,7 @@ open class VideoScreenObject(
 
         val swapped = degrees == 90 || degrees == 270
         val newVideoSize = videoSize.swap(swapped)
+        if (bounds.isEmpty || newVideoSize.width <= 0 || newVideoSize.height <= 0) return
         when (videoGravity) {
             VideoGravity.RESIZE -> {
                 // no op

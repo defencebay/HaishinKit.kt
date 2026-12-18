@@ -173,13 +173,15 @@ internal class PixelTransform(
         if (fpsController.advanced(timestamp)) {
             timestamp = fpsController.timestamp(timestamp)
             try {
+                val textureId = screen.textureId
+                if (textureId <= 0) return
+                video.textureId = textureId
                 clearColor(backgroundColor)
                 GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
                 if (video.videoSize.width != screen.frame.width() || video.videoSize.height != screen.frame.height()) {
                     video.videoSize = Size(screen.frame.width(), screen.frame.height())
                 }
                 if (video.shouldInvalidateLayout) {
-                    video.textureId = screen.textureId
                     video.layout(renderer)
                 }
                 program?.use()

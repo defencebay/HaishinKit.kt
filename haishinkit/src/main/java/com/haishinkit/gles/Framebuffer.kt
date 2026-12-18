@@ -11,8 +11,9 @@ internal class Framebuffer(private val dynamicRangeMode: DynamicRangeMode = Dyna
         get() {
             return bounds.width() > 0 && bounds.height() > 0 && framebufferIds[0] != INVALID_VALUE
         }
-    val textureId: Int
-        get() = textureIds[0]
+    @Volatile
+    var textureId: Int = INVALID_VALUE
+        private set
 
     var bounds = Rect()
         set(value) {
@@ -82,6 +83,7 @@ internal class Framebuffer(private val dynamicRangeMode: DynamicRangeMode = Dyna
                 if (status != GLES20.GL_FRAMEBUFFER_COMPLETE) {
                     throw RuntimeException("OpenGL framebuffer is incomplete: status=0x${status.toString(16)}")
                 }
+                textureId = textureIds[0]
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Unable to allocate OpenGL framebuffer: width=${value.width()}, height=${value.height()}, dynamicRange=$dynamicRangeMode", e)
                 release()
@@ -104,6 +106,7 @@ internal class Framebuffer(private val dynamicRangeMode: DynamicRangeMode = Dyna
     }
 
     fun release() {
+        textureId = INVALID_VALUE
         GLES20.glDeleteTextures(1, textureIds, 0)
         GLES20.glDeleteRenderbuffers(1, renderBufferIds, 0)
         GLES20.glDeleteFramebuffers(1, framebufferIds, 0)

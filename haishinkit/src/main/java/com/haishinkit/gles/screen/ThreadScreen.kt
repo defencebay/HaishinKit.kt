@@ -21,7 +21,14 @@ internal class ThreadScreen(
 ) : Screen(applicationContext, dynamicRangeMode) {
     val graphicsContext: GraphicsContext
         get() {
-            return screen.graphicsContext
+            if (Looper.myLooper() == handler.looper) return screen.graphicsContext
+            // The output EGL context must share the root context from its creation.
+            return try {
+                start.get(5, java.util.concurrent.TimeUnit.SECONDS)
+            } catch (cause: Exception) {
+                if (cause is InterruptedException) Thread.currentThread().interrupt()
+                throw IllegalStateException("Unable to initialize the shared EGL context", cause)
+            }
         }
 
     override var textureId: Int
@@ -58,11 +65,15 @@ internal class ThreadScreen(
         Handler(screen, thread.looper)
     }
 
+    private val start = java.util.concurrent.FutureTask {
+        screen.startRunning()
+        screen.graphicsContext
+    }
+
     init {
         screen.parent = this
+        check(handler.post(start))
         if (dynamicRangeMode == DynamicRangeMode.HLG) {
-            val start = java.util.concurrent.FutureTask { screen.startRunning() }
-            handler.post(start)
             try {
                 start.get()
             } catch (cause: Exception) {
@@ -70,8 +81,6 @@ internal class ThreadScreen(
                 handler.looper.quitSafely()
                 throw IllegalArgumentException("HLG rendering is not supported", cause.cause ?: cause)
             }
-        } else {
-            handler.apply { sendMessage(obtainMessage(MSG_START_RUNNING)) }
         }
     }
 
@@ -209,10 +218,6 @@ internal class ThreadScreen(
                     transform.backgroundColor = message.obj as Int
                 }
 
-                MSG_START_RUNNING -> {
-                    transform.startRunning()
-                }
-
                 MSG_ADD_CHILD -> {
                     transform.addChild(message.obj as ScreenObject)
                 }
@@ -271,7 +276,6 @@ internal class ThreadScreen(
 
         private const val MSG_SET_BOUNDS = 0
         private const val MSG_SET_BACKGROUND_COLOR = 1
-        private const val MSG_START_RUNNING = 2
         private const val MSG_ADD_CHILD = 3
         private const val MSG_REMOVE_CHILD = 4
         private const val MSG_DISPOSE = 5
